@@ -1,6 +1,6 @@
 {
   "name": "@kym6464/claude-state",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "A lightweight CLI for managing session-scoped state in Claude Code hooks and skills",
   "bin": "cli.sh",
   "repository": {
