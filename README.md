@@ -48,7 +48,7 @@ claude-state [--session-id <id>] <command> <key> [value]
 `claude-state` resolves the session ID from the first of these that is set:
 
 1. The `--session-id` option.
-2. The `CLAUDE_CODE_SESSION_ID` environment variable. Claude Code sets it for hooks and for commands that Claude runs with the Bash tool, so in both cases you don't need to pass anything, and stdin is left unread.
+2. The `CLAUDE_CODE_SESSION_ID` environment variable. Claude Code sets it for hooks, for commands that Claude runs with the Bash tool, and for commands that a skill injects when it loads. In all three cases you don't need to pass anything, and stdin is left unread.
 3. The `session_id` field of the hook's JSON input on stdin.
 
 To use a different session than the current one, pass the session ID explicitly:
@@ -106,4 +106,12 @@ if ! url=$(claude-state get preview_url); then
   claude-state set preview_url "$url"
 fi
 echo "$url"
+```
+
+### Skill that shows stored state when it loads
+
+A skill can [inject](https://code.claude.com/docs/en/skills#inject-dynamic-context) a stored value into its own text, so Claude sees the state of the session without running a command. A failed injected command aborts the skill, and `get` exits 1 when the key is not set, so give it a fallback:
+
+```markdown
+Preview environment for this session: !`claude-state get preview_url || echo "none yet"`
 ```
