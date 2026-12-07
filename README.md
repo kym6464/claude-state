@@ -1,10 +1,10 @@
 # claude-state
 
-A lightweight CLI for managing session-scoped state in [Claude Code hooks](https://code.claude.com/docs/en/hooks).
+A lightweight CLI for managing session-scoped state in [Claude Code hooks](https://code.claude.com/docs/en/hooks) and [skills](https://code.claude.com/docs/en/skills).
 
 ## Why
 
-Claude Code hooks often need to track state across a session (e.g., "only nudge once", "remember if lint errors were pre-existing"). Without a shared mechanism, each hook invents its own marker files, polluting `/tmp` and duplicating logic.
+Claude Code hooks often need to track state across a session (e.g., "only nudge once", "remember if lint errors were pre-existing"). A skill's script can need the same (e.g., "the ID of the resource this session created"). Without a shared mechanism, each one invents its own marker files, polluting `/tmp` and duplicating logic.
 
 `claude-state` provides a single key-value store per session, scoped automatically by `session_id`.
 
@@ -93,4 +93,17 @@ if grep -q 'legacyApi'; then
   claude-state set deprecation_warning_sent
   # ... output nudge JSON
 fi
+```
+
+### Skill script that remembers a value
+
+A script that Claude runs from a skill, which creates a preview environment once per session and reuses it afterwards:
+
+```bash
+#!/bin/bash
+if ! url=$(claude-state get preview_url); then
+  url=$(create-preview-environment)
+  claude-state set preview_url "$url"
+fi
+echo "$url"
 ```
