@@ -23,13 +23,19 @@ resolve_session_id() {
     return
   fi
 
+  # Claude Code sets this for hooks and for Bash tool commands. Checking it first leaves stdin unread.
+  SESSION_ID="${CLAUDE_CODE_SESSION_ID:-}"
+  if [ -n "$SESSION_ID" ]; then
+    return
+  fi
+
   # Read session_id from stdin (hook JSON input)
   local input
   input=$(cat)
   SESSION_ID=$(echo "$input" | jq -r '.session_id // empty' 2>/dev/null || true)
 
   if [ -z "$SESSION_ID" ]; then
-    echo "error: no session_id found in stdin and --session-id not provided" >&2
+    echo "error: no session ID found. Pass --session-id, set CLAUDE_CODE_SESSION_ID, or pipe hook JSON with a session_id field on stdin" >&2
     exit 1
   fi
 }

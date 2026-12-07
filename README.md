@@ -45,9 +45,13 @@ claude-state [--session-id <id>] <command> <key> [value]
 
 ### Session ID
 
-By default, `claude-state` reads the hook's JSON input from stdin to extract `session_id`. This means in the simple case you don't need to pass anything — just pipe stdin through.
+`claude-state` resolves the session ID from the first of these that is set:
 
-If your hook needs stdin for other purposes, pass the session ID explicitly:
+1. The `--session-id` option.
+2. The `CLAUDE_CODE_SESSION_ID` environment variable. Claude Code sets it for hooks and for commands that Claude runs with the Bash tool, so in both cases you don't need to pass anything, and stdin is left unread.
+3. The `session_id` field of the hook's JSON input on stdin.
+
+To use a different session than the current one, pass the session ID explicitly:
 
 ```bash
 claude-state --session-id <id> <command> <key> [value]
@@ -79,17 +83,14 @@ EOF
 
 ### Hook that also reads stdin
 
-When your hook needs to inspect the tool input/output in addition to managing state, capture stdin first and pass the session ID explicitly:
+`claude-state` takes the session ID from the environment, so stdin stays available when your hook needs to inspect the tool input/output:
 
 ```bash
 #!/bin/bash
-INPUT=$(cat)
-SESSION_ID=$(echo "$INPUT" | jq -r '.session_id')
+claude-state has deprecation_warning_sent && exit 0
 
-claude-state --session-id "$SESSION_ID" has deprecation_warning_sent && exit 0
-
-if echo "$INPUT" | grep -q 'legacyApi'; then
-  claude-state --session-id "$SESSION_ID" set deprecation_warning_sent
+if grep -q 'legacyApi'; then
+  claude-state set deprecation_warning_sent
   # ... output nudge JSON
 fi
 ```
