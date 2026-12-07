@@ -1,7 +1,7 @@
 {
   "name": "@kym6464/claude-state",
   "version": "0.1.5",
-  "description": "A lightweight CLI for managing session-scoped state in Claude Code hooks",
+  "description": "A lightweight CLI for managing session-scoped state in Claude Code hooks and skills",
   "bin": "cli.sh",
   "repository": {
     "type": "git",
@@ -11,6 +11,7 @@
     "claude",
     "claude-code",
     "hooks",
+    "skills",
     "state"
   ],
   "license": "ISC",

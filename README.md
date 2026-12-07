@@ -1,10 +1,10 @@
 # claude-state
 
-A lightweight CLI for managing session-scoped state in [Claude Code hooks](https://code.claude.com/docs/en/hooks).
+A lightweight CLI for managing session-scoped state in [Claude Code hooks](https://code.claude.com/docs/en/hooks) and [skills](https://code.claude.com/docs/en/skills).
 
 ## Why
 
-Claude Code hooks often need to track state across a session (e.g., "only nudge once", "remember if lint errors were pre-existing"). Without a shared mechanism, each hook invents its own marker files, polluting `/tmp` and duplicating logic.
+Claude Code hooks often need to track state across a session (e.g., "only nudge once", "remember if lint errors were pre-existing"). A skill's script can need the same (e.g., "the ID of the resource this session created"). Without a shared mechanism, each one invents its own marker files, polluting `/tmp` and duplicating logic.
 
 `claude-state` provides a single key-value store per session, scoped automatically by `session_id`.
 
@@ -45,9 +45,13 @@ claude-state [--session-id <id>] <command> <key> [value]
 
 ### Session ID
 
-By default, `claude-state` reads the hook's JSON input from stdin to extract `session_id`. This means in the simple case you don't need to pass anything — just pipe stdin through.
+`claude-state` resolves the session ID from the first of these that is set:
 
-If your hook needs stdin for other purposes, pass the session ID explicitly:
+1. The `--session-id` option.
+2. The `CLAUDE_CODE_SESSION_ID` environment variable. Claude Code sets it for hooks, for commands that Claude runs with the Bash tool, and for commands that a skill injects when it loads. In all three cases you don't need to pass anything, and stdin is left unread.
+3. The `session_id` field of the hook's JSON input on stdin.
+
+To use a different session than the current one, pass the session ID explicitly:
 
 ```bash
 claude-state --session-id <id> <command> <key> [value]
@@ -79,17 +83,35 @@ EOF
 
 ### Hook that also reads stdin
 
-When your hook needs to inspect the tool input/output in addition to managing state, capture stdin first and pass the session ID explicitly:
+`claude-state` takes the session ID from the environment, so stdin stays available when your hook needs to inspect the tool input/output:
 
 ```bash
 #!/bin/bash
-INPUT=$(cat)
-SESSION_ID=$(echo "$INPUT" | jq -r '.session_id')
+claude-state has deprecation_warning_sent && exit 0
 
-claude-state --session-id "$SESSION_ID" has deprecation_warning_sent && exit 0
-
-if echo "$INPUT" | grep -q 'legacyApi'; then
-  claude-state --session-id "$SESSION_ID" set deprecation_warning_sent
+if grep -q 'legacyApi'; then
+  claude-state set deprecation_warning_sent
   # ... output nudge JSON
 fi
+```
+
+### Skill script that remembers a value
+
+A script that Claude runs from a skill, which creates a preview environment once per session and reuses it afterwards:
+
+```bash
+#!/bin/bash
+if ! url=$(claude-state get preview_url); then
+  url=$(create-preview-environment)
+  claude-state set preview_url "$url"
+fi
+echo "$url"
+```
+
+### Skill that shows stored state when it loads
+
+A skill can [inject](https://code.claude.com/docs/en/skills#inject-dynamic-context) a stored value into its own text, so Claude sees the state of the session without running a command. A failed injected command aborts the skill, and `get` exits 1 when the key is not set, so give it a fallback:
+
+```markdown
+Preview environment for this session: !`claude-state get preview_url || echo "none yet"`
 ```
